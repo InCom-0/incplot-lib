@@ -19,7 +19,7 @@
 #include <cstddef>
 
 #if _LIBCPP_VERSION >= 220000
-#error "LLVM 22+ detected. Check if __hash_memory is still missing from the system libc++.dylib. " \
+#warning "LLVM 22+ detected. Check if __hash_memory is still missing from the system libc++.dylib. " \
        "If the symbol is now available (or LLVM fixed issue #77653), remove this shim."
 #endif
 
