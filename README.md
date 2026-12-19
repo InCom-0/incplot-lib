@@ -18,7 +18,7 @@ Naturally though, it can potentially be used for other things as well
 * Compiles with GCC 14.2+ and Clang 20.1.3+ on Linux, MacOS
 * Compiles with MSVC 19.44+, GCC 14.2+ (through MSYS2) and Clang 20.1.3+ (through MSYS2) on Windows
 * Uses flexible design patterns combining both classic OOP and functional programming features of C++23 (ie. monadic operations)
-* Combines classic inheritance, 'builder pattern', 'deducing this' from C++23 and std::expected and its monadic operations from C++23 into one design pattern that is easy to change/refactor/add to, that is way less error prone, has great error handling and stellar performance characteristics through compile-time polymorphism ... mostly seen in 'plot_structures_impl.hpp'
+* Plot structures combine inheritance and virtual dispatch with `std::expected` monadic operations to build plots step by step.
 * Generally doesn't use pointer semantics anywhere (unmanaged or managed)
 * To do what it does incplot-lib requires a number of dependencies.
     * One bigger group is related to being able to manipulate/modify/work with fonts (enables html output) 

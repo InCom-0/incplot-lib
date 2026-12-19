@@ -22,9 +22,6 @@ using incerr_c             = incerr::incerr_code;
 using guess_firstParamType = std::reference_wrapper<DesiredPlot>;
 using guess_rt             = std::expected<guess_firstParamType, incerr_c>;
 
-template <typename T>
-using compute_rt = std::expected<std::reference_wrapper<std::remove_cvref_t<T>>, incerr_c>;
-
 // Forward declarations
 class Base;
 
@@ -45,12 +42,7 @@ auto evaluate_PSs(DesiredPlot dp, DataStore const &ds);
 
 // Classes derived from base represent 'plot structures' of particular types of plots (such as bar vertical, scatter
 // etc.)
-// Create your own 'plot structure' ie. type of plot by deriving from 'Base' class (or from other classes derived
-// from it - BarV is a good place to start). 'Shadow' the 'Compute_*' methods as needed as if you were overriding (but
-// without override keyword). The types properly derived from 'Base' can then be used inside std::variant<...>. The idea
-// is to be able to easily customize and also possibly 'partially customize' as needed. You always have to make the
-// 'Base' class a friend ... this enables really nice static compile-time polymorphism coupled with 'deducing this'
-// feature of C++23
+// Create a plot structure by deriving from Base or another plot structure and overriding the necessary steps.
 class INCPLOT_LIB_API Base {
 protected:
     // LEGACY WAY TO ACCESS DATA ... local views into the data held in DataStore
@@ -123,22 +115,25 @@ public:
     size_t compute_lengthOfSelf() const;
 
 public:
-    Base()             = delete;
-    Base(Base const &) = default;
-    Base(Base &)       = default;
-    Base(Base &&)      = default;
-    ~Base()            = default;
+    using step_rt = std::expected<std::reference_wrapper<Base>, incerr_c>;
 
-    Base(DesiredPlot const &dp_ext, DataStore const &ds_ext) : dp(dp_ext), ds(ds_ext) {};
+    Base() = delete;
+    Base(DesiredPlot const &dp_ext, DataStore const &ds_ext) : ds(ds_ext), dp(dp_ext) {}
+    virtual ~Base() = default;
 
-    // This needs to get called after default construction
-    auto build_self(this auto &self) -> compute_rt<decltype(self)>;
+    step_rt build_self() &;
 
     std::string build_plotAsString() const;
 
     ankerl::unordered_dense::set<uint32_t> compute_CPSinPS() const;
 
 protected:
+    Base(Base const &) = default;
+    Base(Base &)       = default;
+    Base(Base &&)      = default;
+
+    step_rt ok() { return std::ref(*this); }
+
     static guess_rt guess_TSCol(guess_firstParamType &&dp_pr, DataStore const &ds)      = delete;
     static guess_rt guess_catCol(guess_firstParamType &&dp_pr, DataStore const &ds)     = delete;
     static guess_rt guess_valueCols(guess_firstParamType &&dp_pr, DataStore const &ds)  = delete;
@@ -150,41 +145,39 @@ protected:
 
 protected:
     // TODO: Implement validate_descriptors for 'plot_structures'
-    auto validate_descriptors(this auto &&self) -> compute_rt<decltype(self)> { return self; }
+    virtual step_rt validate_descriptors() { return ok(); }
 
-    // One needs to define all of these in a derived class.
-    // All 'Compute_*' methods are deleted in Base class on purpose to make code not compile if you don't provide
-    // implementation in some derived class
-    auto initialize_data_views(this auto &&self) -> compute_rt<decltype(self)> = delete;
+    // Each step must be implemented by a derived class.
+    virtual step_rt initialize_data_views() = 0;
 
-    auto compute_descriptors(this auto &&self) -> compute_rt<decltype(self)> = delete;
+    virtual step_rt compute_descriptors() = 0;
 
-    auto compute_axisName_vl(this auto &&self) -> compute_rt<decltype(self)> = delete;
-    auto compute_axisName_vr(this auto &&self) -> compute_rt<decltype(self)> = delete;
+    virtual step_rt compute_axisName_vl() = 0;
+    virtual step_rt compute_axisName_vr() = 0;
 
-    auto compute_labels_vl(this auto &&self) -> compute_rt<decltype(self)> = delete;
-    auto compute_labels_vr(this auto &&self) -> compute_rt<decltype(self)> = delete;
+    virtual step_rt compute_labels_vl() = 0;
+    virtual step_rt compute_labels_vr() = 0;
 
-    auto compute_axis_vl(this auto &&self) -> compute_rt<decltype(self)> = delete;
-    auto compute_axis_vr(this auto &&self) -> compute_rt<decltype(self)> = delete;
+    virtual step_rt compute_axis_vl() = 0;
+    virtual step_rt compute_axis_vr() = 0;
 
-    auto compute_axis_ht(this auto &&self) -> compute_rt<decltype(self)>     = delete;
-    auto compute_axisName_ht(this auto &&self) -> compute_rt<decltype(self)> = delete;
-    auto compute_labels_ht(this auto &&self) -> compute_rt<decltype(self)>   = delete;
+    virtual step_rt compute_axis_ht() = 0;
+    virtual step_rt compute_axisName_ht() = 0;
+    virtual step_rt compute_labels_ht() = 0;
 
-    auto compute_axis_hb(this auto &&self) -> compute_rt<decltype(self)>     = delete;
-    auto compute_axisName_hb(this auto &&self) -> compute_rt<decltype(self)> = delete;
-    auto compute_labels_hb(this auto &&self) -> compute_rt<decltype(self)>   = delete;
+    virtual step_rt compute_axis_hb() = 0;
+    virtual step_rt compute_axisName_hb() = 0;
+    virtual step_rt compute_labels_hb() = 0;
 
-    auto compute_corner_tl(this auto &&self) -> compute_rt<decltype(self)>   = delete;
-    auto compute_corner_bl(this auto &&self) -> compute_rt<decltype(self)>   = delete;
-    auto compute_corner_br(this auto &&self) -> compute_rt<decltype(self)>   = delete;
-    auto compute_corner_tr(this auto &&self) -> compute_rt<decltype(self)>   = delete;
-    auto compute_areaCorners(this auto &&self) -> compute_rt<decltype(self)> = delete;
+    virtual step_rt compute_corner_tl() = 0;
+    virtual step_rt compute_corner_bl() = 0;
+    virtual step_rt compute_corner_br() = 0;
+    virtual step_rt compute_corner_tr() = 0;
+    virtual step_rt compute_areaCorners() = 0;
 
-    auto compute_plot_area(this auto &&self) -> compute_rt<decltype(self)> = delete;
+    virtual step_rt compute_plot_area() = 0;
 
-    auto compute_footer(this auto &&self) -> compute_rt<decltype(self)> = delete;
+    virtual step_rt compute_footer() = 0;
 };
 
 class INCPLOT_LIB_API BarV : public Base {
@@ -205,40 +198,40 @@ protected:
         incom::terminal_plot::DesiredPlot &&dp_pr, DataStore const &ds);
 
 protected:
-    auto initialize_data_views(this auto &&self) -> compute_rt<decltype(self)>;
+    step_rt initialize_data_views() override;
 
-    auto compute_descriptors(this auto &&self) -> compute_rt<decltype(self)>;
+    step_rt compute_descriptors() override;
 
-    auto compute_axisName_vl(this auto &&self) -> compute_rt<decltype(self)>;
-    auto compute_axisName_vr(this auto &&self) -> compute_rt<decltype(self)>;
+    step_rt compute_axisName_vl() override;
+    step_rt compute_axisName_vr() override;
 
-    auto compute_labels_vl(this auto &&self) -> compute_rt<decltype(self)>;
-    auto compute_labels_vr(this auto &&self) -> compute_rt<decltype(self)>;
+    step_rt compute_labels_vl() override;
+    step_rt compute_labels_vr() override;
 
-    auto compute_axis_vl(this auto &&self) -> compute_rt<decltype(self)>;
-    auto compute_axis_vr(this auto &&self) -> compute_rt<decltype(self)>;
-
-
-    auto compute_corner_tl(this auto &&self) -> compute_rt<decltype(self)>;
-    auto compute_corner_bl(this auto &&self) -> compute_rt<decltype(self)>;
-    auto compute_corner_tr(this auto &&self) -> compute_rt<decltype(self)>;
-    auto compute_corner_br(this auto &&self) -> compute_rt<decltype(self)>;
-    auto compute_areaCorners(this auto &&self) -> compute_rt<decltype(self)>;
+    step_rt compute_axis_vl() override;
+    step_rt compute_axis_vr() override;
 
 
-    auto compute_axis_ht(this auto &&self) -> compute_rt<decltype(self)>;
-    auto compute_axisName_ht(this auto &&self) -> compute_rt<decltype(self)>;
-    auto compute_labels_ht(this auto &&self) -> compute_rt<decltype(self)>;
+    step_rt compute_corner_tl() override;
+    step_rt compute_corner_bl() override;
+    step_rt compute_corner_tr() override;
+    step_rt compute_corner_br() override;
+    step_rt compute_areaCorners() override;
 
 
-    auto compute_axis_hb(this auto &&self) -> compute_rt<decltype(self)>;
-    auto compute_axisName_hb(this auto &&self) -> compute_rt<decltype(self)>;
-    auto compute_labels_hb(this auto &&self) -> compute_rt<decltype(self)>;
+    step_rt compute_axis_ht() override;
+    step_rt compute_axisName_ht() override;
+    step_rt compute_labels_ht() override;
 
 
-    auto compute_plot_area(this auto &&self) -> compute_rt<decltype(self)>;
+    step_rt compute_axis_hb() override;
+    step_rt compute_axisName_hb() override;
+    step_rt compute_labels_hb() override;
 
-    auto compute_footer(this auto &&self) -> compute_rt<decltype(self)>;
+
+    step_rt compute_plot_area() override;
+
+    step_rt compute_footer() override;
 };
 
 class INCPLOT_LIB_API BarVM : public BarV {
@@ -258,17 +251,17 @@ protected:
         incom::terminal_plot::DesiredPlot &&dp_pr, DataStore const &ds);
 
 protected:
-    auto compute_descriptors(this auto &&self) -> compute_rt<decltype(self)>;
+    step_rt compute_descriptors() override;
 
-    auto compute_axisName_vl(this auto &&self) -> compute_rt<decltype(self)>;
+    step_rt compute_axisName_vl() override;
 
-    auto compute_labels_vl(this auto &&self) -> compute_rt<decltype(self)>;
-    auto compute_labels_vr(this auto &&self) -> compute_rt<decltype(self)>;
+    step_rt compute_labels_vl() override;
+    step_rt compute_labels_vr() override;
 
-    auto compute_labels_hb(this auto &&self) -> compute_rt<decltype(self)>;
+    step_rt compute_labels_hb() override;
 
 
-    auto compute_plot_area(this auto &&self) -> compute_rt<decltype(self)>;
+    step_rt compute_plot_area() override;
 };
 
 
@@ -289,22 +282,22 @@ protected:
         incom::terminal_plot::DesiredPlot &&dp_pr, DataStore const &ds);
 
 protected:
-    auto compute_axisName_vl(this auto &&self) -> compute_rt<decltype(self)>;
-    auto compute_labels_vl(this auto &&self) -> compute_rt<decltype(self)>;
+    step_rt compute_axisName_vl() override;
+    step_rt compute_labels_vl() override;
 
     // labels_vr are actually the legend here
-    auto compute_labels_vr(this auto &&self) -> compute_rt<decltype(self)>;
-    auto compute_axis_vr(this auto &&self) -> compute_rt<decltype(self)>;
+    step_rt compute_labels_vr() override;
+    step_rt compute_axis_vr() override;
 
 
-    auto compute_axis_ht(this auto &&self) -> compute_rt<decltype(self)>;
+    step_rt compute_axis_ht() override;
 
 
-    auto compute_axisName_hb(this auto &&self) -> compute_rt<decltype(self)>;
-    auto compute_labels_hb(this auto &&self) -> compute_rt<decltype(self)>;
+    step_rt compute_axisName_hb() override;
+    step_rt compute_labels_hb() override;
 
 
-    auto compute_plot_area(this auto &&self) -> compute_rt<decltype(self)>;
+    step_rt compute_plot_area() override;
 };
 
 class INCPLOT_LIB_API Multiline : public Scatter {
@@ -324,11 +317,11 @@ protected:
         incom::terminal_plot::DesiredPlot &&dp_pr, DataStore const &ds);
 
 protected:
-    auto compute_axis_vr(this auto &&self) -> compute_rt<decltype(self)>;
+    step_rt compute_axis_vr() override;
 
-    auto compute_axis_ht(this auto &&self) -> compute_rt<decltype(self)>;
+    step_rt compute_axis_ht() override;
 
-    auto compute_plot_area(this auto &&self) -> compute_rt<decltype(self)>;
+    step_rt compute_plot_area() override;
 };
 
 class INCPLOT_LIB_API BarHM : public Multiline {
@@ -348,13 +341,13 @@ protected:
         incom::terminal_plot::DesiredPlot &&dp_pr, DataStore const &ds);
 
 protected:
-    auto compute_descriptors(this auto &&self) -> compute_rt<decltype(self)>;
+    step_rt compute_descriptors() override;
 
-    auto compute_axis_hb(this auto &&self) -> compute_rt<decltype(self)>;
-    auto compute_labels_vr(this auto &&self) -> compute_rt<decltype(self)>;
-    auto compute_labels_hb(this auto &&self) -> compute_rt<decltype(self)>;
+    step_rt compute_axis_hb() override;
+    step_rt compute_labels_vr() override;
+    step_rt compute_labels_hb() override;
 
-    auto compute_plot_area(this auto &&self) -> compute_rt<decltype(self)>;
+    step_rt compute_plot_area() override;
 };
 
 class INCPLOT_LIB_API BarHS : public BarHM {
@@ -374,10 +367,10 @@ protected:
         incom::terminal_plot::DesiredPlot &&dp_pr, DataStore const &ds);
 
 protected:
-    auto compute_labels_vl(this auto &&self) -> compute_rt<decltype(self)>;
-    auto compute_labels_vr(this auto &&self) -> compute_rt<decltype(self)>;
+    step_rt compute_labels_vl() override;
+    step_rt compute_labels_vr() override;
 
-    auto compute_plot_area(this auto &&self) -> compute_rt<decltype(self)>;
+    step_rt compute_plot_area() override;
 };
 
 } // namespace plot_structures

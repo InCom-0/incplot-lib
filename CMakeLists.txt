@@ -57,6 +57,12 @@ set(INCPLOT_LIB_SRC
     incplot.cpp
     parser_inc.cpp
     plot_structures_eval.cpp
+    ps_barv.cpp
+    ps_barvm.cpp
+    ps_scatter.cpp
+    ps_multiline.cpp
+    ps_barhm.cpp
+    ps_barhs.cpp
     machinery_hash_memory_shim.cpp
 )
 list(TRANSFORM INCPLOT_LIB_SRC PREPEND ${CMAKE_CURRENT_SOURCE_DIR}/src/)

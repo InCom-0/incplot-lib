@@ -81,6 +81,31 @@ std::expected<size_t, incerr_c> addColsUntil(std::vector<size_t> &out_dp_valCol,
 using namespace incom::standard::algos;
 
 // BASE
+Base::step_rt Base::build_self() &{
+    return initialize_data_views()
+        .and_then(&Base::compute_descriptors)
+        .and_then(&Base::validate_descriptors)
+        .and_then(&Base::compute_axisName_vl)
+        .and_then(&Base::compute_axisName_vr)
+        .and_then(&Base::compute_labels_vl)
+        .and_then(&Base::compute_labels_vr)
+        .and_then(&Base::compute_axis_vl)
+        .and_then(&Base::compute_axis_vr)
+        .and_then(&Base::compute_axis_ht)
+        .and_then(&Base::compute_axisName_ht)
+        .and_then(&Base::compute_labels_ht)
+        .and_then(&Base::compute_axis_hb)
+        .and_then(&Base::compute_axisName_hb)
+        .and_then(&Base::compute_labels_hb)
+        .and_then(&Base::compute_corner_tl)
+        .and_then(&Base::compute_corner_bl)
+        .and_then(&Base::compute_corner_br)
+        .and_then(&Base::compute_corner_tr)
+        .and_then(&Base::compute_areaCorners)
+        .and_then(&Base::compute_plot_area)
+        .and_then(&Base::compute_footer);
+}
+
 size_t Base::compute_lengthOfSelf() const {
 
     size_t lngth = pad_top + pad_bottom;
