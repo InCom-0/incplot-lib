@@ -190,7 +190,7 @@ Base::step_rt BarHM::compute_labels_hb() {
 
     // '(realMaxLabelSize + labelWidth - 1) / labelWidth)' means rounded up to nearest integer
     size_t const labelHeight =
-        std::min(Config::axisLabels_maxHeight_hb, (realMaxLabelSize + labelWidth - 1 - pureVertical) / labelWidth);
+        std::min(Config::axisLabels_maxHeight_hb, (realMaxLabelSize + labelWidth - 1) / labelWidth);
 
     size_t const labelCharCount    = labelHeight * labelWidth;
     bool const   doubleSpace       = is_barHS ? false : this->values_data.size() > 1;
@@ -227,7 +227,9 @@ Base::step_rt BarHM::compute_labels_hb() {
         for (size_t startOffset = 0; auto &res_oneLine : this->labels_horBottom) {
             for (auto const &tmpLine : tmpHolder) {
                 res_oneLine.append(label_startHorPos, Config::space);
-                res_oneLine.append(tmpLine.begin() + startOffset, tmpLine.begin() + startOffset + labelWidth);
+                auto const first = detail::conv_utf8CharCount_to_charCount(tmpLine, startOffset);
+                auto const last  = detail::conv_utf8CharCount_to_charCount(tmpLine, startOffset + labelWidth);
+                res_oneLine.append(tmpLine, first, last - first);
                 res_oneLine.append(label_startHorPos + 1 + doubleSpace - negAdjust, Config::space);
             }
             if (doubleSpace) { res_oneLine.pop_back(); }
